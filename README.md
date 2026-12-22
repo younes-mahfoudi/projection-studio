@@ -12,7 +12,9 @@ Projection mapping in the browser. Take a photo of a picture frame, a piece of f
 
 ## Try it
 
-Open `public/index.html` in Chrome or Edge, then click **Open the example**. There is nothing to install or build.
+**[Open Projection Studio](https://younes-mahfoudi.github.io/projection-studio/)** in Chrome or Edge, then click **Open the example**. There is nothing to install.
+
+To run your own copy, download the repository and open `public/index.html`. There is nothing to build.
 
 The first language of the browser is used. Change it at the top right, or add `?lang=fr` to the address of the site.
 
