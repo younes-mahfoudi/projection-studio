@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Projection Studio</title>
+  <meta name="description" content="Projection mapping in the browser: turn a photo into shapes, animate them with light, and align the result on the real object with a projector. Nothing is uploaded.">
+  <meta name="theme-color" content="#1d1518">
+  <meta property="og:title" content="Projection Studio">
+  <meta property="og:description" content="Turn a photo into shapes, animate them with light, and project them back onto the real object.">
+  <meta property="og:type" content="website">
+  <!-- "connect-src 'none'": the browser itself blocks any upload of the user's pictures. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'self'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/i18n.js"></script>
+  <script defer src="locales/en.js"></script>
+  <script defer src="locales/fr.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/segmentation.js"></script>
+  <script defer src="js/project.js"></script>
+  <script defer src="js/effects.js"></script>
+  <script defer src="js/editing.js"></script>
+  <script defer src="js/output.js"></script>
+  <script defer src="js/thumbnails.js"></script>
+  <script defer src="js/projector.js"></script>
+  <script defer src="js/stage.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/panels.js"></script>
+  <script defer src="js/migrate.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/example.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<!-- All texts come from /locales. Elements marked data-i18n are filled by js/i18n.js. -->
+<body>
+<header>
+  <button id="projects" data-i18n="projects.title"></button>
+  <input type="text" id="project-name" maxlength="40" data-i18n-label="project.name">
+  <nav id="steps" data-i18n-label="steps.label">
+    <button data-step="1" data-i18n="steps.photo"></button>
+    <button data-step="2" data-i18n="steps.shapes"></button>
+    <button data-step="3" data-i18n="steps.animation"></button>
+    <button data-step="4" data-i18n="steps.projection"></button>
+  </nav>
+  <span id="save-status"></span>
+  <button id="undo" title="Ctrl+Z" data-i18n="history.undo"></button>
+  <button id="redo" title="Ctrl+Y" data-i18n="history.redo"></button>
+  <select id="language" data-i18n-label="language.label"></select>
+</header>
+
+<main id="workspace">
+  <canvas id="stage" tabindex="0" role="img" data-i18n-label="stage.label"></canvas>
+  <div id="welcome">
+    <h1 data-i18n="welcome.title"></h1>
+    <p data-i18n="welcome.text"></p>
+    <div class="row">
+      <button class="primary" id="welcome-photo" data-i18n="photo.choose"></button>
+      <button id="welcome-example" data-i18n="example.open"></button>
+    </div>
+  </div>
+  <div id="hint"></div>
+  <div id="view-controls">
+    <div id="preview-modes" role="group" data-i18n-label="preview.label">
+      <button data-preview="photo" data-i18n="preview.photo" data-i18n-title="preview.photoTitle"></button>
+      <button data-preview="light" data-i18n="preview.light" data-i18n-title="preview.lightTitle"></button>
+    </div>
+    <button id="zoom" data-i18n-title="zoom.reset"></button>
+  </div>
+  <div id="drop-message" data-i18n="photo.drop"></div>
+  <div id="toast" role="alert"></div>
+  <div id="live-region" class="visually-hidden" role="status"></div>
+</main>
+
+<aside>
+  <section data-panel="1">
+    <h2 tabindex="-1" data-i18n="photo.title"></h2>
+    <p data-i18n="photo.privacy"></p>
+    <button id="choose-photo" data-i18n="photo.choose"></button>
+    <h3 data-i18n="photo.straighten"></h3>
+    <p id="corner-help" data-i18n="photo.cornerHelp"></p>
+    <div class="grid-2" id="corner-buttons" role="group" data-i18n-label="photo.corners">
+      <button data-corner="0" aria-describedby="corner-help" data-i18n="corner.0"></button>
+      <button data-corner="1" aria-describedby="corner-help" data-i18n="corner.1"></button>
+      <button data-corner="3" aria-describedby="corner-help" data-i18n="corner.3"></button>
+      <button data-corner="2" aria-describedby="corner-help" data-i18n="corner.2"></button>
+    </div>
+    <button id="use-whole-photo" class="spaced" data-i18n="photo.useWhole"></button>
+    <div class="next"><button class="primary" id="to-shapes" data-i18n="photo.convert"></button></div>
+  </section>
+
+  <section data-panel="2" hidden>
+    <h2 tabindex="-1" data-i18n="shapes.title"></h2>
+    <p id="shape-count"></p>
+    <label class="field"><span data-i18n="shapes.colors"></span> <output id="colors-value"></output><input type="range" id="colors" min="2" max="14"></label>
+    <label class="field"><span data-i18n="shapes.minSize"></span> <output id="minSize-value"></output><input type="range" id="minSize" min="0" max="100"></label>
+    <label class="field"><span data-i18n="shapes.shadows"></span> <output id="shadows-value"></output><input type="range" id="shadows" min="0" max="100" step="5"></label>
+    <label class="field"><span data-i18n="shapes.split"></span> <output id="split-value"></output><input type="range" id="split" min="0" max="15"></label>
+    <button id="convert" class="spaced-more" data-i18n="reconvert.start"></button>
+    <div id="reconvert" role="group" aria-labelledby="reconvert-text" hidden>
+      <p id="reconvert-text"></p>
+      <button id="reconvert-keep" data-i18n="reconvert.keep"></button>
+      <div class="grid-2">
+        <button id="reconvert-replace" data-i18n="reconvert.replace"></button>
+        <button id="reconvert-cancel" data-i18n="reconvert.cancel"></button>
+      </div>
+    </div>
+    <h3 data-i18n="tools.title"></h3>
+    <div class="grid-3" id="tools">
+      <button data-tool="select" data-i18n="tools.select"></button>
+      <button data-tool="cut" data-i18n="tools.cut"></button>
+      <button data-tool="points" data-i18n="tools.points"></button>
+      <button data-tool="draw" data-i18n="tools.draw"></button>
+      <button data-tool="wand" data-i18n="tools.wand"></button>
+    </div>
+    <label class="field" id="wand-options" hidden><span data-i18n="wand.tolerance"></span> <output id="wand-tolerance-value"></output><input type="range" id="wand-tolerance" min="3" max="45" value="10"></label>
+    <h3 id="selection-title"></h3>
+    <div class="grid-2">
+      <button id="merge" data-i18n="shapes.merge"></button>
+      <button id="delete" data-i18n="shapes.delete"></button>
+      <button id="same-color" data-i18n="shapes.sameColor"></button>
+      <button id="select-all" data-i18n="shapes.selectAll"></button>
+    </div>
+    <details class="shape-picker">
+      <summary data-i18n="shapes.pickInList"></summary>
+      <div class="shape-list" role="listbox" aria-multiselectable="true" tabindex="0" data-i18n-label="shapes.title"></div>
+    </details>
+    <div class="next"><button class="primary" id="to-animation" data-i18n="shapes.next"></button></div>
+  </section>
+
+  <section data-panel="3" hidden>
+    <h2 tabindex="-1" data-i18n="animation.title"></h2>
+    <div class="heading-row">
+      <h3 data-i18n="scenes.title"></h3>
+      <button class="quiet" id="scene-add" data-i18n="scene.add" data-i18n-title="scene.addTitle"></button>
+      <button class="quiet" id="scene-rename" data-i18n="scene.rename"></button>
+      <button class="quiet" id="scene-delete" data-i18n="scene.delete"></button>
+    </div>
+    <div class="grid-3 scenes"></div>
+    <h3 id="target-title"></h3>
+    <p id="target-help"></p>
+    <div class="grid-2" id="target-actions">
+      <button id="target-same-color" data-i18n="shapes.sameColor"></button>
+      <button id="target-clear" data-i18n="selection.clear"></button>
+    </div>
+    <details class="shape-picker">
+      <summary data-i18n="shapes.pickInList"></summary>
+      <div class="shape-list" role="listbox" aria-multiselectable="true" tabindex="0" data-i18n-label="shapes.title"></div>
+    </details>
+    <h3 data-i18n="ambience.title"></h3>
+    <div class="grid-3" id="ambiences">
+      <button class="tile" id="ambience-media" data-ambience="media">
+        <svg viewBox="0 0 91 62" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="27" y="17" width="37" height="28" rx="3"/><path d="M27 39l10-10 8 8 5-5 14 13"/><circle cx="54" cy="25" r="3"/></svg>
+        <span data-i18n="ambience.media"></span>
+      </button>
+    </div>
+    <div id="media-options" hidden>
+      <label class="field"><span data-i18n="media.file"></span><select id="media-file"></select></label>
+      <button id="media-add" class="spaced" data-i18n="media.add"></button>
+      <label class="field"><span data-i18n="media.fit"></span><select id="media-fit"></select></label>
+    </div>
+    <label class="field"><span data-i18n="palette.title"></span><select id="palette"></select></label>
+    <label class="field"><span data-i18n="animation.speed"></span> <output id="speed-value"></output><input type="range" id="speed" min="0.1" max="4" step="0.1"></label>
+    <label class="field"><span data-i18n="animation.intensity"></span> <output id="intensity-value"></output><input type="range" id="intensity" min="0.05" max="1" step="0.05"></label>
+    <details id="fine-settings">
+      <summary data-i18n="animation.fine"></summary>
+      <label class="field"><span data-i18n="effect.title"></span><select id="effect-type"></select></label>
+      <div class="grid-2">
+        <label class="field"><span data-i18n="animation.color1"></span><input type="color" id="colorA"></label>
+        <label class="field"><span data-i18n="animation.color2"></span><input type="color" id="colorB"></label>
+      </div>
+      <p id="mixed-colors-help" data-i18n="animation.mixedColors" hidden></p>
+      <label class="field"><span data-i18n="origin.title"></span><select id="origin"></select></label>
+      <label class="field" id="angle-option"><span data-i18n="animation.angle"></span> <output id="angle-value"></output><input type="range" id="angle" min="0" max="345" step="15"></label>
+      <label class="field"><span data-i18n="order.title"></span><select id="order"></select></label>
+      <label class="field"><span data-i18n="animation.spread"></span> <output id="spread-value"></output><input type="range" id="spread" min="0" max="1" step="0.05"></label>
+    </details>
+    <div class="next"><button class="primary" id="to-projection" data-i18n="animation.next"></button></div>
+  </section>
+
+  <section data-panel="4" hidden>
+    <h2 tabindex="-1" data-i18n="projection.title"></h2>
+    <p data-i18n="projection.connect"></p>
+    <button class="primary" id="open-projector"></button>
+    <button id="project-here" class="spaced" data-i18n="projector.here"></button>
+    <p id="projector-help"></p>
+    <h3 data-i18n="calibration.title"></h3>
+    <button id="calibrate" aria-pressed="false"></button>
+    <label class="field"><span data-i18n="calibration.points"></span>
+      <select id="calibration-grid">
+        <option value="2" data-i18n="calibration.grid2"></option>
+        <option value="3" data-i18n="calibration.grid3"></option>
+        <option value="5" data-i18n="calibration.grid5"></option>
+      </select></label>
+    <label class="field"><span data-i18n="place.title"></span><select id="place"></select></label>
+    <div class="grid-3 spaced">
+      <button id="place-add" data-i18n="place.add"></button>
+      <button id="place-rename" data-i18n="place.rename"></button>
+      <button id="place-delete" data-i18n="place.delete"></button>
+    </div>
+    <button id="place-reset" class="spaced" data-i18n="place.reset"></button>
+    <h3 data-i18n="show.title"></h3>
+    <div class="grid-3 scenes"></div>
+    <label class="checkbox"><input type="checkbox" id="autoplay"> <span data-i18n="show.autoplay"></span></label>
+    <label class="field"><span data-i18n="show.sceneDuration"></span> <output id="sceneDuration-value"></output><input type="range" id="sceneDuration" min="5" max="180" step="5"></label>
+    <label class="field"><span data-i18n="show.brightness"></span> <output id="brightness-value"></output><input type="range" id="brightness" min="0.1" max="1" step="0.05"></label>
+    <label class="field"><span data-i18n="show.inset"></span> <output id="inset-value"></output><input type="range" id="inset" min="0" max="12" step="0.5"></label>
+    <button id="black" class="spaced-more" aria-pressed="false" data-i18n="show.black"></button>
+  </section>
+</aside>
+
+<dialog id="projects-dialog" aria-labelledby="projects-title">
+  <h2 id="projects-title" data-i18n="projects.title"></h2>
+  <p data-i18n="projects.help"></p>
+  <div id="project-list"></div>
+  <div class="grid-2 spaced-more">
+    <button id="project-new" data-i18n="projects.new"></button>
+    <button id="project-example" data-i18n="example.open"></button>
+    <button id="project-export" data-i18n="projects.export"></button>
+    <button id="project-import" data-i18n="projects.import"></button>
+  </div>
+  <button id="projects-close" class="primary spaced-more" data-i18n="projects.close"></button>
+</dialog>
+
+<dialog id="prompt-dialog">
+  <!-- "Confirm" comes first so that the Enter key uses it. -->
+  <form method="dialog">
+    <h2 id="prompt-title"></h2>
+    <input type="text" id="prompt-input" maxlength="30" aria-labelledby="prompt-title">
+    <div class="grid-2 reversed">
+      <button class="primary" value="ok" data-i18n="prompt.confirm"></button>
+      <button value="cancel" data-i18n="prompt.cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="photo-input" accept="image/*" hidden>
+<input type="file" id="media-input" accept="image/*,video/*" hidden>
+<input type="file" id="project-input" accept=".json,application/json" hidden>
+<noscript>Projection Studio needs JavaScript.</noscript>
+</body>
+</html>
