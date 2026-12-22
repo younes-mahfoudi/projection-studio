@@ -255,8 +255,9 @@ function setStep(step, moveFocus = false) {
   if (step === 2 && empty && previous !== 2) convertPhoto(false);
   if (step > 2 && empty) { toast(t("shapes.needed")); app.step = 2; }
   if (app.step === 3) playback.fade = 1;
-  fitView();
   refreshUi();
+  fitView(); // after the help text has changed
+  refreshZoomLabel();
   if (!moveFocus) return;
   document.querySelector("aside").scrollTop = 0;
   document.querySelector("aside section:not([hidden]) h2").focus({ preventScroll: true });
@@ -310,7 +311,7 @@ function createListItem(list, shape, index) {
   item.onmousedown = (event) => {
     event.preventDefault();
     list.focus();
-    pickInList(index, event.shiftKey || event.ctrlKey);
+    pickInList(index, usesTouch || event.shiftKey || event.ctrlKey);
   };
   item.onmouseenter = () => { app.hovered = shape; };
   return item;

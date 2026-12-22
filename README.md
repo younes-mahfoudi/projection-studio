@@ -64,3 +64,5 @@ The script needs Python 3 and Chrome. To see the results in a browser instead, s
 ## Browser support
 
 Developed and tested with Chrome on Windows. Edge uses the same engine. Firefox and Safari have not been tested.
+
+On a phone, the studio is handy to take the photo and prepare a project. Project from a computer: the settings stay on its screen while the projector shows the result.

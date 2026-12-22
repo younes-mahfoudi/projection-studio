@@ -140,6 +140,30 @@
     equal(formatList(["a", "b"]), "a and b");
   });
 
+  await test("texts for touch screens replace an existing text", () => {
+    const orphans = Object.keys(locales.en.messages).filter((key) => key.endsWith(".touch") && !(key.slice(0, -6) in locales.en.messages));
+    equal(orphans, [], "keys without a general text");
+  });
+
+  await test("the welcome screen fits on small screens", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    for (const code of Object.keys(locales)) {
+      for (const [width, height] of [[393, 650], [360, 560], [320, 500], [740, 330]]) {
+        frame.style.cssText = `position:fixed;left:0;top:0;border:0;width:${width}px;height:${height}px`;
+        frame.src = `${APP}index.html?lang=${code}&size=${width}`;
+        await new Promise((resolve) => { frame.onload = resolve; });
+        const doc = frame.contentDocument, welcome = doc.getElementById("welcome");
+        await until(() => doc.querySelector("#welcome h1").textContent, "translation of the frame");
+        welcome.hidden = false;
+        const place = `${code}, ${width} x ${height}`;
+        ok(welcome.scrollHeight <= welcome.clientHeight + 1, `the welcome screen is cut: ${place}`);
+        ok(doc.documentElement.scrollWidth <= width, `the page is too wide: ${place}`);
+      }
+    }
+    frame.remove();
+  });
+
   await test("the language of the browser is recognised", () => {
     equal(matchLocale([null, "fr-CA", "en"]), "fr");
     equal(matchLocale(["xx", "de-DE"]), "en");

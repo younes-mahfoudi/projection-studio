@@ -28,10 +28,14 @@ function viewSize() {
   return [app.project.surface.width, app.project.surface.height];
 }
 
+/* Space taken by the help text and the buttons at the bottom of small windows. */
+const coveredHeight = () => 8 + Math.max(byId("hint").offsetHeight, byId("view-controls").offsetHeight);
+
 function fitView() {
   if (!app.project || !app.photo) return;
-  const [w, h] = viewSize(), areaHeight = stageState.height - HINT_HEIGHT;
-  const scale = Math.min((stageState.width - STAGE_MARGIN * 2) / w, (areaHeight - STAGE_MARGIN * 2) / h);
+  const [w, h] = viewSize(), small = stageState.width < 600 || stageState.height < 340;
+  const margin = small ? 10 : STAGE_MARGIN, areaHeight = stageState.height - (small ? coveredHeight() : HINT_HEIGHT);
+  const scale = Math.min((stageState.width - margin * 2) / w, (areaHeight - margin * 2) / h);
   app.view = { scale, fit: scale, x: (stageState.width - w * scale) / 2, y: (areaHeight - h * scale) / 2 };
 }
 

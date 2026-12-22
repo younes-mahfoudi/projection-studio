@@ -43,7 +43,7 @@ function forgetProjector() {
 /* Adds the canvas and the help text, and lets the user drag the points there. */
 function buildProjectorSurface(view, doc, host, text) {
   const canvas = doc.createElement("canvas");
-  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;touch-action:none";
+  canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;touch-action:none";
   const note = doc.createElement("div");
   note.textContent = text;
   note.style.cssText = "position:fixed;left:50%;bottom:6%;transform:translateX(-50%);max-width:92vw;padding:10px 18px;"
@@ -132,6 +132,23 @@ function projectorLoop() {
 
 /* ---------- full screen in this page ---------- */
 
+/* Without a keyboard, a tap on the screen shows this button for a moment. */
+function addExitButton(host, view) {
+  const button = document.createElement("button");
+  let timer = 0;
+  const show = () => {
+    button.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { button.hidden = true; }, 5000);
+  };
+  button.id = "solo-exit";
+  button.textContent = t("projector.exit");
+  button.onclick = () => view.close();
+  host.append(button);
+  host.addEventListener("pointerdown", show);
+  show();
+}
+
 function projectHere() {
   if (projector.solo || !app.project) return;
   if (projector.view && !projector.view.closed) projector.view.close();
@@ -160,6 +177,8 @@ function projectHere() {
   projector.view = projector.solo = view;
   const note = buildProjectorSurface(view, document, host, t("projector.soloNote"));
   setTimeout(() => note.remove(), 9000);
+
+  if (usesTouch) addExitButton(host, view);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) view.close();

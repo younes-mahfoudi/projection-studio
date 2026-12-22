@@ -4,10 +4,13 @@
  * Translation layer. Each file in /locales calls registerLocale().
  * Messages accept {placeholders}. A message can also be an object of plural
  * forms ({ one, other, ... }), chosen from params.count with Intl.PluralRules.
+ * On phones and tablets, "key.touch" is used instead of "key" when it exists.
  */
 
 const DEFAULT_LOCALE = "en";
 const LOCALE_STORAGE_KEY = "projection-studio.locale";
+
+const usesTouch = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 const locales = {};
 let activeLocale = DEFAULT_LOCALE;
@@ -18,8 +21,13 @@ function registerLocale(code, name, messages) {
   locales[code] = { name, messages };
 }
 
+function findMessage(key) {
+  const messages = locales[activeLocale]?.messages, fallback = locales[DEFAULT_LOCALE]?.messages;
+  return (usesTouch ? messages?.[`${key}.touch`] : undefined) ?? messages?.[key] ?? fallback?.[key];
+}
+
 function t(key, params = {}) {
-  let message = locales[activeLocale]?.messages[key] ?? locales[DEFAULT_LOCALE]?.messages[key];
+  let message = findMessage(key);
   if (message === undefined) {
     console.warn(`Missing translation: ${key}`);
     return key;
