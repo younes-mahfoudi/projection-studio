@@ -156,6 +156,7 @@
         const doc = frame.contentDocument, welcome = doc.getElementById("welcome");
         await until(() => doc.querySelector("#welcome h1").textContent, "translation of the frame");
         welcome.hidden = false;
+        doc.body.style.fontFamily = "Verdana, 'DejaVu Sans', sans-serif"; // wide letters, the worst case
         const place = `${code}, ${width} x ${height}`;
         ok(welcome.scrollHeight <= welcome.clientHeight + 1, `the welcome screen is cut: ${place}`);
         ok(doc.documentElement.scrollWidth <= width, `the page is too wide: ${place}`);
