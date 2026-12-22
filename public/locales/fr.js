@@ -5,6 +5,7 @@
 registerLocale("fr", "Français", {
   "app.title": "Atelier de projection",
   "language.label": "Langue",
+  "repository.link": "Code source sur GitHub",
 
   /* Header */
   "steps.label": "Étapes",

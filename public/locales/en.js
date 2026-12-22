@@ -5,6 +5,7 @@
 registerLocale("en", "English", {
   "app.title": "Projection Studio",
   "language.label": "Language",
+  "repository.link": "Source code on GitHub",
 
   /* Header */
   "steps.label": "Steps",
